@@ -48,7 +48,7 @@ class FakeHomeRepository extends HomeRepository {
   FakeHomeRepository() : super(Dio());
 
   @override
-  Future<List<ItemModel>> fetchItems() async {
+  Future<List<ItemModel>> fetchItems({int limit = 20}) async {
     return const [
       ItemModel(
         id: '1',
@@ -59,7 +59,7 @@ class FakeHomeRepository extends HomeRepository {
   }
 
   @override
-  Future<void> toggleItem(String id) async {}
+  Future<void> toggleItem(String id, {required bool isCompleted}) async {}
 }
 
 void main() {

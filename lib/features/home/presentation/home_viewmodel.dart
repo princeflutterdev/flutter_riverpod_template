@@ -26,10 +26,16 @@ class HomeViewModel extends _$HomeViewModel {
       return;
     }
 
+    final target = previousItems.where((item) => item.id == id).firstOrNull;
+    if (target == null) {
+      return;
+    }
+    final nextCompleted = !target.isCompleted;
+
     final updatedItems = [
       for (final item in previousItems)
         if (item.id == id)
-          item.copyWith(isCompleted: !item.isCompleted)
+          item.copyWith(isCompleted: nextCompleted)
         else
           item,
     ];
@@ -37,7 +43,10 @@ class HomeViewModel extends _$HomeViewModel {
     state = AsyncValue.data(updatedItems);
 
     try {
-      await ref.read(homeRepositoryProvider).toggleItem(id);
+      await ref.read(homeRepositoryProvider).toggleItem(
+            id,
+            isCompleted: nextCompleted,
+          );
     } catch (error, stackTrace) {
       if (!ref.mounted) return;
       state = AsyncValue.data(previousItems);

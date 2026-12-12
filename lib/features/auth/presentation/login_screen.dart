@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import 'auth_state_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -123,11 +124,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       key: const Key('login_submit_button'),
                       onPressed: isLoading ? null : _submit,
                       child: isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? const AppLoader(size: 20, strokeWidth: 2)
                           : const Text('Sign In'),
                     ),
                   ],

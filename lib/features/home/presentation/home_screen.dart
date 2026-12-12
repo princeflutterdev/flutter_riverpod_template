@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/shimmer.dart';
 import '../../auth/presentation/auth_state_provider.dart';
 import 'home_viewmodel.dart';
 
@@ -11,10 +12,17 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
     final itemsAsync = ref.watch(homeViewModelProvider);
+    final isRefreshing = itemsAsync.isRefreshing || itemsAsync.isReloading;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(user != null ? 'Hello, ${user.name}' : 'Home'),
+        bottom: isRefreshing
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(2),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            : null,
         actions: [
           IconButton(
             key: const Key('logout_button'),
@@ -27,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.read(homeViewModelProvider.notifier).refresh(),
         child: switch (itemsAsync) {
-          AsyncLoading() => const Center(child: CircularProgressIndicator()),
+          AsyncLoading() => const _HomeListShimmer(),
           AsyncError(:final error) => ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
@@ -55,29 +63,111 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          AsyncData(:final value) => ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: value.length,
-              itemBuilder: (context, index) {
-                final item = value[index];
-                return CheckboxListTile(
-                  value: item.isCompleted,
-                  onChanged: (_) => ref
-                      .read(homeViewModelProvider.notifier)
-                      .toggleComplete(item.id),
-                  title: Text(
-                    item.title,
-                    style: TextStyle(
-                      decoration:
-                          item.isCompleted ? TextDecoration.lineThrough : null,
+          AsyncData(:final value) => value.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(24),
+                  children: const [
+                    SizedBox(height: 80),
+                    Text(
+                      'No todos found.',
+                      textAlign: TextAlign.center,
                     ),
+                  ],
+                )
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  subtitle: Text(item.subtitle),
-                );
-              },
-            ),
+                  itemCount: value.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 6),
+                  itemBuilder: (context, index) {
+                    final item = value[index];
+                    return Card(
+                      elevation: 0,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      child: CheckboxListTile(
+                        value: item.isCompleted,
+                        onChanged: (_) => ref
+                            .read(homeViewModelProvider.notifier)
+                            .toggleComplete(item.id),
+                        title: Text(
+                          item.title,
+                          style: TextStyle(
+                            decoration: item.isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        subtitle: Text(item.subtitle),
+                        secondary: Icon(
+                          item.isCompleted
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          color: item.isCompleted
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                    );
+                  },
+                ),
         },
       ),
+    );
+  }
+}
+
+class _HomeListShimmer extends StatelessWidget {
+  const _HomeListShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    final cardColor = Theme.of(context)
+        .colorScheme
+        .surfaceContainerHighest
+        .withValues(alpha: 0.45);
+
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      itemCount: 8,
+      separatorBuilder: (context, index) => const SizedBox(height: 6),
+      itemBuilder: (context, index) {
+        return Card(
+          elevation: 0,
+          color: cardColor,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Shimmer(
+              child: Row(
+                children: [
+                  ShimmerBox(width: 24, height: 24, borderRadius: 12),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(height: 14),
+                        SizedBox(height: 8),
+                        ShimmerBox(width: 140, height: 12),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  ShimmerBox(width: 20, height: 20, borderRadius: 4),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

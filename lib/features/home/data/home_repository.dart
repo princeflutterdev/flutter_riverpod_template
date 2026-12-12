@@ -7,60 +7,34 @@ import '../domain/item_model.dart';
 
 part 'home_repository.g.dart';
 
-/// Repository responsible for fetching and mutating home items.
+/// Repository responsible for fetching and updating todos from JSONPlaceholder.
 class HomeRepository {
   HomeRepository(this._dio);
 
-  // ignore: unused_field
   final Dio _dio;
 
-  final List<ItemModel> _items = <ItemModel>[
-    const ItemModel(
-      id: '1',
-      title: 'Review architecture',
-      subtitle: 'Feature-first MVVM with Riverpod 3',
-      isCompleted: true,
-    ),
-    const ItemModel(
-      id: '2',
-      title: 'Configure API endpoints',
-      subtitle: 'Set API_BASE_URL via --dart-define',
-    ),
-    const ItemModel(
-      id: '3',
-      title: 'Build your first feature',
-      subtitle: 'Run scripts/create_feature.sh <feature_name>',
-    ),
-  ];
-
-  Future<List<ItemModel>> fetchItems() async {
+  Future<List<ItemModel>> fetchItems({int limit = 20}) async {
     try {
-      // TODO: Replace with live GET /items endpoint.
-      // final response = await _dio.get<List<dynamic>>('/items');
-      // return response.data!
-      //     .cast<Map<String, dynamic>>()
-      //     .map(ItemModel.fromJson)
-      //     .toList();
-
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      return List<ItemModel>.unmodifiable(_items);
+      final response = await _dio.get<List<dynamic>>(
+        '/todos',
+        queryParameters: <String, dynamic>{'_limit': limit},
+      );
+      final data = response.data ?? const <dynamic>[];
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(ItemModel.fromJson)
+          .toList(growable: false);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
   }
 
-  Future<void> toggleItem(String id) async {
+  Future<void> toggleItem(String id, {required bool isCompleted}) async {
     try {
-      // TODO: Replace with live PATCH /items/$id endpoint.
-      // await _dio.patch<void>('/items/$id/toggle');
-
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      final index = _items.indexWhere((item) => item.id == id);
-      if (index == -1) {
-        throw const ApiException(message: 'Item not found.', statusCode: 404);
-      }
-      final current = _items[index];
-      _items[index] = current.copyWith(isCompleted: !current.isCompleted);
+      await _dio.patch<Map<String, dynamic>>(
+        '/todos/$id',
+        data: <String, dynamic>{'completed': isCompleted},
+      );
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

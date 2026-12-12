@@ -16,11 +16,15 @@ class ItemModel {
   final bool isCompleted;
 
   factory ItemModel.fromJson(Map<String, dynamic> json) {
+    final userId = json['userId'];
+    final subtitle = json['subtitle'] as String? ??
+        (userId != null ? 'User #$userId • Todo #${json['id']}' : '');
     return ItemModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      subtitle: json['subtitle'] as String,
-      isCompleted: json['isCompleted'] as bool? ?? false,
+      id: '${json['id']}',
+      title: json['title'] as String? ?? '',
+      subtitle: subtitle,
+      isCompleted:
+          json['completed'] as bool? ?? json['isCompleted'] as bool? ?? false,
     );
   }
 
@@ -29,7 +33,7 @@ class ItemModel {
       'id': id,
       'title': title,
       'subtitle': subtitle,
-      'isCompleted': isCompleted,
+      'completed': isCompleted,
     };
   }
 
